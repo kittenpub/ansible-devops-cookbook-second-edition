@@ -1,0 +1,16 @@
+---
+namespace: gitforgits
+name: platform
+version: 1.0.1
+readme: README.md
+authors:
+  - GitforGits Platform Team <platform@gitforgits.com>
+description: Modules and plugins for the GitforGits platform
+license_file: LICENSE
+tags: [linux, tools]
+dependencies: {}
+repository: https://git.gitforgits.com/platform/gitforgits-platform
+build_ignore:
+  - .devcontainer
+  - .github
+  - .vscode

@@ -1,0 +1,14 @@
+- name: Verify
+  hosts: test_hosts
+  gather_facts: false
+  tasks:
+    - name: Read rendered environment file
+      ansible.builtin.slurp:
+        src: /opt/gitforgits/shared/gitforgits.env
+      register: env_file  # noqa: var-naming[no-role-prefix]
+
+    - name: Check port and log level
+      ansible.builtin.assert:
+        that:
+          - "'APP_PORT=3000' in env_file.content | b64decode"
+          - "'LOG_LEVEL=info' in env_file.content | b64decode"

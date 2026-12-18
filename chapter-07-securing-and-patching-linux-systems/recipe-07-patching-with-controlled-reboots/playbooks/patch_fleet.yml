@@ -1,0 +1,32 @@
+---
+- name: Patch GitforGits web servers
+  hosts: webservers
+  become: true
+  serial: 1
+  max_fail_percentage: 0
+  tasks:
+    - name: Apply all available updates
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest  # noqa: package-latest
+
+    - name: Check whether a reboot is required
+      ansible.builtin.command: needs-restarting --reboothint
+      register: reboot_hint
+      changed_when: false
+      failed_when: reboot_hint.rc not in [0, 1]
+      check_mode: false
+
+    - name: Reboot when the kernel or core libraries changed
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: reboot_hint.rc == 1
+
+    - name: Wait for the application to respond
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}:3000/health"
+      register: health
+      until: health.status == 200
+      retries: 20
+      delay: 15
+      check_mode: false

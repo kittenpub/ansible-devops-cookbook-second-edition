@@ -1,0 +1,20 @@
+---
+- name: Patch Windows servers
+  hosts: windows
+  serial: 1
+  tasks:
+    - name: Install security and critical updates
+      ansible.windows.win_updates:
+        category_names:
+          - SecurityUpdates
+          - CriticalUpdates
+        reboot: true
+        reboot_timeout: 1800
+        log_path: C:\Windows\Temp\ansible_updates.log
+      register: patched
+
+    - name: Report installed updates
+      ansible.builtin.debug:
+        msg: >-
+          {{ patched.installed_update_count }} updates installed,
+          rebooted: {{ patched.rebooted }}

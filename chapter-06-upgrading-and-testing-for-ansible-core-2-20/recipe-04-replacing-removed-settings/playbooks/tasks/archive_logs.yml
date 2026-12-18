@@ -1,0 +1,10 @@
+---
+- name: Find compressed logs
+  ansible.builtin.find:
+    paths: /opt/gitforgits/shared/logs
+    patterns: "*.log.gz"
+  register: archives
+
+- name: Report archives ready for upload
+  ansible.builtin.debug:
+    msg: "{{ archives.matched }} archives ready for upload"

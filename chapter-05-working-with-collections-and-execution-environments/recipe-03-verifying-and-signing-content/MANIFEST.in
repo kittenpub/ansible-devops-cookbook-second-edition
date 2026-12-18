@@ -1,0 +1,2 @@
+global-include *
+prune collections/ansible_collections

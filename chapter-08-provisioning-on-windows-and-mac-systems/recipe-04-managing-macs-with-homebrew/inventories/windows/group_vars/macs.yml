@@ -1,0 +1,3 @@
+---
+ansible_user: buildbot
+homebrew_prefix: /opt/homebrew

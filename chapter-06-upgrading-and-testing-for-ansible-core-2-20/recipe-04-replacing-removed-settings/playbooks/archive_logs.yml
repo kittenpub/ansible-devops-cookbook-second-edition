@@ -1,0 +1,7 @@
+---
+- name: Archive GitforGits logs
+  hosts: webservers
+  become: true
+  tasks:
+    - name: List log archives
+      ansible.builtin.import_tasks: tasks/archive_logs.yml

@@ -1,0 +1,32 @@
+---
+- name: Harden SSH and sudo
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Configure sshd drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-gitforgits.conf
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          MaxAuthTries 3
+          ClientAliveInterval 300
+        mode: "0600"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload sshd
+
+    - name: Grant ops team limited sudo
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/gitforgits-ops
+        content: |
+          %gitforgits-ops ALL=(root) /usr/bin/systemctl restart gitforgits*
+          Defaults:%gitforgits-ops !visiblepw, log_output
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+  handlers:
+    - name: Reload sshd
+      ansible.builtin.systemd_service:
+        name: sshd
+        state: reloaded

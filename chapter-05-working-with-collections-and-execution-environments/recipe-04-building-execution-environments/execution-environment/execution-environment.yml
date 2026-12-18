@@ -1,0 +1,19 @@
+---
+version: 3
+images:
+  base_image:
+    name: registry.access.redhat.com/ubi9/ubi:9.7-1771346757
+dependencies:
+  python_interpreter:
+    package_system: python3.12
+    python_path: /usr/bin/python3.12
+  ansible_core:
+    package_pip: ansible-core==2.20.3
+  ansible_runner:
+    package_pip: ansible-runner==2.4.2
+  galaxy: ../collections/requirements.yml
+  python: requirements.txt
+  system: bindep.txt
+options:
+  tags:
+    - gitforgits-ee:1.0.0

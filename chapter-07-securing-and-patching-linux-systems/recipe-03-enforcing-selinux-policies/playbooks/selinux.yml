@@ -1,0 +1,27 @@
+---
+- name: Enforce SELinux for GitforGits
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Keep SELinux enforcing
+      ansible.posix.selinux:
+        policy: targeted
+        state: enforcing
+
+    - name: Label shared directory for web content
+      community.general.sefcontext:
+        target: /opt/gitforgits/shared(/.*)?
+        setype: httpd_sys_content_t
+        state: present
+      notify: Restore labels
+
+    - name: Let nginx reach the application port
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect
+        state: true
+        persistent: true
+
+  handlers:
+    - name: Restore labels
+      ansible.builtin.command: restorecon -R /opt/gitforgits/shared
+      changed_when: true

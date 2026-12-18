@@ -1,0 +1,7 @@
+plugin: gitforgits.platform.gitforgits_cmdb
+export: /srv/cmdb/gitforgits-export.json
+keyed_groups:
+  - key: cmdb_role
+    prefix: role
+  - key: cmdb_owner
+    separator: ""

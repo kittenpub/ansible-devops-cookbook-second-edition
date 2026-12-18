@@ -1,0 +1,20 @@
+---
+- hosts: webservers
+  become: yes
+  vars:
+    rotate_logs: "yes"
+    log_dirs:
+      - /opt/gitforgits/shared/logs
+  tasks:
+    - name: Report platform
+      debug: msg="Rotating logs on {{ansible_hostname}} ({{ ansible_distribution }})"
+
+    - name: Compress week-old logs
+      shell: find {{ item }} -name '*.log' -mtime +7 -exec gzip {} \;
+      with_items: "{{ log_dirs }}"
+      when: "{{ rotate_logs }}"
+
+    - name: Remove month-old archives
+      shell: find {{ item }} -name '*.log.gz' -mtime +30 -delete
+      with_items: "{{ log_dirs }}"
+      when: log_dirs

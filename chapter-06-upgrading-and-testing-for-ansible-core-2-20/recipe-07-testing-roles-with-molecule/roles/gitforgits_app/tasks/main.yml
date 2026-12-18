@@ -1,0 +1,12 @@
+---
+- name: Create shared directory
+  ansible.builtin.file:
+    path: /opt/gitforgits/shared
+    state: directory
+    mode: "0755"
+
+- name: Render environment file
+  ansible.builtin.template:
+    src: gitforgits.env.j2
+    dest: /opt/gitforgits/shared/gitforgits.env
+    mode: "0640"

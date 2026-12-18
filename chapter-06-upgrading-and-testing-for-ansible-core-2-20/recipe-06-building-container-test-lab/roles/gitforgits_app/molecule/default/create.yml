@@ -1,0 +1,11 @@
+- name: Create
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Start one container per test host
+      community.docker.docker_container:
+        name: "{{ item }}"
+        image: "{{ hostvars[item].image }}"
+        command: sleep infinity
+        state: started
+      loop: "{{ groups['test_hosts'] }}"

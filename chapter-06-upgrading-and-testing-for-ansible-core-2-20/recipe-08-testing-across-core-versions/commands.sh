@@ -1,0 +1,2 @@
+cd ~/gitforgits-platform
+tox

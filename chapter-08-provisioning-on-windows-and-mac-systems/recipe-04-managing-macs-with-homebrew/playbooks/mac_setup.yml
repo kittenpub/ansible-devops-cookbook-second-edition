@@ -1,0 +1,36 @@
+---
+- name: Prepare macOS build hosts
+  hosts: macs
+  vars:
+    brew_packages: [git, jq, node@22]
+  tasks:
+    - name: Install build tools with Homebrew
+      community.general.homebrew:
+        name: "{{ brew_packages }}"
+        state: present
+        update_homebrew: true
+        path: "{{ homebrew_prefix }}/bin"
+
+    - name: Deploy agent launch daemon
+      ansible.builtin.template:
+        src: com.gitforgits.agent.plist.j2
+        dest: /Library/LaunchDaemons/com.gitforgits.agent.plist
+        owner: root
+        group: wheel
+        mode: "0644"
+      become: true
+      notify: Restart agent
+
+    - name: Keep the agent running
+      community.general.launchd:
+        name: com.gitforgits.agent
+        state: started
+        enabled: true
+      become: true
+
+  handlers:
+    - name: Restart agent
+      community.general.launchd:
+        name: com.gitforgits.agent
+        state: restarted
+      become: true

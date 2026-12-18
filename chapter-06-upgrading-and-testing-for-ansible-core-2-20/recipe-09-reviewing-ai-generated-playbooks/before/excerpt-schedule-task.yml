@@ -1,0 +1,8 @@
+    - name: Schedule nightly backup
+      ansible.builtin.cron:
+        name: gitforgits-backup
+        job: /usr/local/bin/gitforgits-backup.sh
+        hour: "2"
+        minute: "0"
+        state: enabled
+        backup_retention: 7

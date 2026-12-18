@@ -1,0 +1,44 @@
+---
+- name: Scan GitforGits web servers with OpenSCAP
+  hosts: webservers
+  become: true
+  vars:
+    scap_profile: xccdf_org.ssgproject.content_profile_cis_server_l1
+  tasks:
+    - name: Install the scanner
+      ansible.builtin.dnf:
+        name: openscap-scanner
+        state: present
+
+    - name: Create working directory
+      ansible.builtin.file:
+        path: /var/lib/gitforgits
+        state: directory
+        mode: "0750"
+
+    - name: Copy the pinned data stream
+      ansible.builtin.copy:
+        src: scap/ssg-rhel9-ds.xml
+        dest: /var/lib/gitforgits/ssg-rhel9-ds.xml
+        mode: "0644"
+
+    - name: Evaluate the profile
+      ansible.builtin.command: >-
+        oscap xccdf eval --profile {{ scap_profile }}
+        --results /var/lib/gitforgits/scap-results.xml
+        --report /var/lib/gitforgits/scap-report.html
+        /var/lib/gitforgits/ssg-rhel9-ds.xml
+      register: scan
+      changed_when: false
+      failed_when: scan.rc not in [0, 2]
+
+    - name: Fetch the HTML report
+      ansible.builtin.fetch:
+        src: /var/lib/gitforgits/scap-report.html
+        dest: ../reports/{{ inventory_hostname }}-scap.html
+        flat: true
+
+    - name: Count failed rules
+      ansible.builtin.debug:
+        msg: "{{ scan.stdout_lines | map('trim') | select('equalto', 'fail')
+          | list | length }} rules failed"

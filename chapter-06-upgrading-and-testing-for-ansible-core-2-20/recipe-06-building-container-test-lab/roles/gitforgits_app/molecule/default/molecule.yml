@@ -1,0 +1,15 @@
+---
+ansible:
+  env:
+    ANSIBLE_COLLECTIONS_PATH: ${MOLECULE_PROJECT_DIRECTORY}/../../collections
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/..
+  executor:
+    args:
+      ansible_playbook:
+        - --inventory=inventory.yml
+scenario:
+  create_sequence:
+    - create
+  destroy_sequence:
+    - destroy
+  test_sequence: [destroy, create, converge, idempotence, verify, destroy]

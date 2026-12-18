@@ -1,0 +1,11 @@
+---
+collections:
+  - name: amazon.aws
+    version: "10.2.0"
+  - name: ansible.posix
+    version: "2.1.0"
+  - name: gitforgits.platform
+    version: "1.0.1"
+    source: https://hub.gitforgits.com/api/galaxy/content/published/
+  - name: community.docker
+    version: "5.0.6"

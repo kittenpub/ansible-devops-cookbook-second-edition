@@ -1,0 +1,71 @@
+---
+- name: Issue GitforGits certificates with ACME
+  hosts: loadbalancers
+  become: true
+  vars:
+    acme_directory: https://acme-v02.api.letsencrypt.org/directory
+    acme_domain: gitforgits.com
+    cert_dir: /etc/haproxy/certs
+  tasks:
+    - name: Create certificate directory
+      ansible.builtin.file:
+        path: "{{ cert_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Create ACME account key
+      community.crypto.openssl_privatekey:
+        path: "{{ cert_dir }}/account.key"
+        type: ECC
+        curve: secp256r1
+
+    - name: Create domain key
+      community.crypto.openssl_privatekey:
+        path: "{{ cert_dir }}/{{ acme_domain }}.key"
+        type: ECC
+        curve: secp256r1
+
+    - name: Build certificate request
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ cert_dir }}/{{ acme_domain }}.key"
+        common_name: "{{ acme_domain }}"
+        subject_alt_name: "DNS:{{ acme_domain }}"
+      register: csr
+
+    - name: Request challenge
+      community.crypto.acme_certificate:
+        acme_version: 2
+        acme_directory: "{{ acme_directory }}"
+        account_key_src: "{{ cert_dir }}/account.key"
+        terms_agreed: true
+        csr_content: "{{ csr.csr }}"
+        dest: "{{ cert_dir }}/{{ acme_domain }}.crt"
+        remaining_days: 30
+      register: challenge
+
+    - name: Publish HTTP-01 token
+      ansible.builtin.copy:
+        dest: "/var/www/acme/{{ challenge.challenge_data[acme_domain]['http-01'].resource }}"
+        content: "{{ challenge.challenge_data[acme_domain]['http-01'].resource_value }}"
+        mode: "0644"
+      when: acme_domain in challenge.challenge_data
+
+    - name: Validate challenge and fetch certificate
+      community.crypto.acme_certificate:
+        acme_version: 2
+        acme_directory: "{{ acme_directory }}"
+        account_key_src: "{{ cert_dir }}/account.key"
+        terms_agreed: true
+        csr_content: "{{ csr.csr }}"
+        dest: "{{ cert_dir }}/{{ acme_domain }}.crt"
+        fullchain_dest: "{{ cert_dir }}/{{ acme_domain }}-fullchain.crt"
+        remaining_days: 30
+        data: "{{ challenge }}"
+      when: acme_domain in challenge.challenge_data
+      notify: Reload HAProxy
+
+  handlers:
+    - name: Reload HAProxy
+      ansible.builtin.service:
+        name: haproxy
+        state: reloaded

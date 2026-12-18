@@ -1,0 +1,49 @@
+---
+- name: Schedule nightly GitforGits database backup
+  hosts: canary
+  become: true
+  vars:
+    backup_dir: /var/backups/gitforgits
+    backup_retention_days: 7
+  tasks:
+    - name: Install PostgreSQL client
+      ansible.builtin.dnf:
+        name: postgresql-16.10
+        state: present
+
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        owner: root
+        mode: "0700"
+
+    - name: Store database password for pg_dump
+      ansible.builtin.copy:
+        dest: /root/.pgpass
+        content: "db.gitforgits.com:5432:gitforgits:gitforgits:{{ db_password }}\n"
+        owner: root
+        mode: "0600"
+      no_log: true
+
+    - name: Write backup script
+      ansible.builtin.copy:
+        dest: /usr/local/bin/gitforgits-backup.sh
+        owner: root
+        mode: "0750"
+        content: |
+          #!/bin/bash
+          set -euo pipefail
+          stamp=$(date +%F)
+          pg_dump -h db.gitforgits.com -U gitforgits gitforgits \
+            | gzip > {{ backup_dir }}/gitforgits-$stamp.sql.gz
+          find {{ backup_dir }} -name 'gitforgits-*.sql.gz' \
+            -mtime +{{ backup_retention_days }} -delete
+
+    - name: Schedule nightly backup
+      ansible.builtin.cron:
+        name: gitforgits-backup
+        job: /usr/local/bin/gitforgits-backup.sh
+        hour: "2"
+        minute: "0"
+        state: present

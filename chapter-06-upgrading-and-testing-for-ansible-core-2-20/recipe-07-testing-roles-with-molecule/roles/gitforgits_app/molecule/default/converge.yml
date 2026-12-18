@@ -1,0 +1,7 @@
+- name: Converge
+  hosts: test_hosts
+  vars:
+    app_port: 3000
+    app_log_level: info
+  roles:
+    - gitforgits_app

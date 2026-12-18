@@ -1,0 +1,9 @@
+- name: Destroy
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Remove one container per test host
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop: "{{ groups['test_hosts'] }}"

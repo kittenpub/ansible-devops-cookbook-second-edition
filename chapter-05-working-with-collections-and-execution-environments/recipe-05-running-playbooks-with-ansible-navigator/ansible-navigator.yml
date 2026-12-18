@@ -1,0 +1,18 @@
+---
+ansible-navigator:
+  execution-environment:
+    image: gitforgits-ee:1.0.0
+    pull:
+      policy: never
+    environment-variables:
+      pass:
+        - GITFORGITS_WEBHOOK_URL
+    volume-mounts:
+      - src: ~/.ssh
+        dest: /runner/.ssh
+      - src: ~/.vault
+        dest: /runner/.vault
+      - src: ~/.aws
+        dest: /runner/.aws
+  playbook-artifact:
+    save-as: artifacts/{playbook_name}-{time_stamp}.json

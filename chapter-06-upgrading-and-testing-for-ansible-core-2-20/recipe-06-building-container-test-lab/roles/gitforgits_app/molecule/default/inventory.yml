@@ -1,0 +1,9 @@
+---
+test_hosts:
+  vars:
+    ansible_connection: community.docker.docker
+  hosts:
+    web-ubi9:
+      image: registry.access.redhat.com/ubi9/ubi:9.7-1771346757
+    web-ubi10:
+      image: registry.access.redhat.com/ubi10/ubi:10.1-1770180700
