@@ -1,0 +1,9 @@
+---
+- name: Install AWX with the operator
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Apply the AWX kustomization
+      kubernetes.core.k8s:
+        definition: "{{ lookup('kubernetes.core.kustomize', dir=playbook_dir ~ '/../awx') }}"
+        state: present

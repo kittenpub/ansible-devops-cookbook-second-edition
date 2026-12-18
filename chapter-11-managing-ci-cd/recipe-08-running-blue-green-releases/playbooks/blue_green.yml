@@ -1,0 +1,56 @@
+---
+- name: Fill the idle slot
+  hosts: webservers
+  become: true
+  vars:
+    idle_color: "{{ 'green' if live_color == 'blue' else 'blue' }}"
+  tasks:
+    - name: Unpack release into the idle slot
+      ansible.builtin.unarchive:
+        src: "{{ playbook_dir }}/../dist/gitforgits-{{ release.version }}.tar.gz"
+        dest: "{{ app_root }}/slots/{{ idle_color }}"
+
+    - name: Check idle slot before any traffic arrives
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}:{{ color_ports[idle_color] }}/health"
+        return_content: true
+      register: idle_health
+      until: (idle_health.content | from_json).version == release.version
+      retries: 10
+      delay: 3
+
+- name: Switch traffic to the idle slot
+  hosts: loadbalancers
+  become: true
+  vars:
+    idle_color: "{{ 'green' if live_color == 'blue' else 'blue' }}"
+  tasks:
+    - name: Fix the target colour once
+      ansible.builtin.set_fact:
+        next_color: "{{ idle_color }}"
+
+    - name: Enable every server in the target slot
+      community.general.haproxy:
+        state: enabled
+        backend: gitforgits_bg
+        host: "{{ hostvars[item].inventory_hostname_short }}_{{ next_color }}"
+        socket: /run/haproxy/admin.sock
+      loop: "{{ groups['webservers'] }}"
+
+    - name: Drain every server in the old slot
+      community.general.haproxy:
+        state: disabled
+        drain: true
+        backend: gitforgits_bg
+        host: "{{ hostvars[item].inventory_hostname_short }}_{{ live_color }}"
+        socket: /run/haproxy/admin.sock
+      loop: "{{ groups['webservers'] }}"
+
+    - name: Record the live colour in the configuration
+      ansible.builtin.template:
+        src: haproxy.cfg.j2
+        dest: /etc/haproxy/haproxy.cfg
+        mode: "0644"
+        validate: haproxy -c -f %s
+      vars:
+        live_color: "{{ next_color }}"

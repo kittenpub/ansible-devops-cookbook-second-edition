@@ -1,0 +1,54 @@
+---
+- name: Deploy GitforGits reporting VM on Azure
+  hosts: localhost
+  gather_facts: false
+  vars:
+    rg: gitforgits-reporting
+    location: centralindia
+  module_defaults:
+    group/azure.azcollection.all:
+      auth_source: auto
+  tasks:
+    - name: Create resource group
+      azure.azcollection.azure_rm_resourcegroup:
+        name: "{{ rg }}"
+        location: "{{ location }}"
+        tags:
+          project: gitforgits
+
+    - name: Create virtual network
+      azure.azcollection.azure_rm_virtualnetwork:
+        resource_group: "{{ rg }}"
+        name: gitforgits-vnet
+        address_prefixes: 10.40.0.0/16
+
+    - name: Create application subnet
+      azure.azcollection.azure_rm_subnet:
+        resource_group: "{{ rg }}"
+        virtual_network_name: gitforgits-vnet
+        name: app
+        address_prefix: 10.40.1.0/24
+
+    - name: Create RHEL 9 virtual machine
+      azure.azcollection.azure_rm_virtualmachine:
+        resource_group: "{{ rg }}"
+        name: gitforgits-web-az1
+        vm_size: Standard_B2s
+        admin_username: ansible
+        ssh_password_enabled: false
+        ssh_public_keys:
+          - path: /home/ansible/.ssh/authorized_keys
+            key_data: "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519.pub') }}"
+        image:
+          publisher: RedHat
+          offer: RHEL
+          sku: 9-lvm-gen2
+          version: latest
+        managed_disk_type: Premium_LRS
+        virtual_network_name: gitforgits-vnet
+        subnet_name: app
+        public_ip_allocation_method: Disabled
+        open_ports: [443]
+        tags:
+          project: gitforgits
+          role: web

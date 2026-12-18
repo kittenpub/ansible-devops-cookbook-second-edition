@@ -1,0 +1,31 @@
+---
+- name: Build network with Terraform and launch a worker
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Apply Terraform network project
+      cloud.terraform.terraform:
+        project_path: "{{ playbook_dir }}/../terraform/network"
+        state: present
+        force_init: true
+      register: tf
+
+    - name: Launch worker instance into the Terraform subnet
+      amazon.aws.ec2_instance:
+        name: gitforgits-worker
+        region: us-east-1
+        image_id: "{{ lookup('amazon.aws.ssm_parameter', '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64') }}"
+        instance_type: t3.small
+        vpc_subnet_id: "{{ tf.outputs.subnet_id.value }}"
+        iam_instance_profile: gitforgits-ssm-profile
+        exact_count: 1
+        tags:
+          project: gitforgits
+          role: worker
+      register: worker
+
+    - name: Show what each tool created
+      ansible.builtin.debug:
+        msg:
+          - "Terraform VPC {{ tf.outputs.vpc_id.value }}"
+          - "Ansible instance {{ worker.instance_ids[0] }}"

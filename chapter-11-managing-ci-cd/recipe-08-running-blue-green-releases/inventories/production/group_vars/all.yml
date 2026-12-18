@@ -1,0 +1,19 @@
+app_log_level: info
+ansible_user: ansible
+ansible_python_interpreter: /usr/bin/python3
+ansible_ssh_common_args: >-
+  -o ProxyJump=ansible@bastion.gitforgits.com
+  -o StrictHostKeyChecking=accept-new
+
+change_freeze_start: "2026-11-23"
+change_freeze_end: "2026-12-01"
+change_freeze_reason: Black Friday trading
+
+app_root: /opt/gitforgits
+artifact_dir: "{{ playbook_dir }}/../dist"
+lb_host: lb1.gitforgits.com
+live_color: blue
+color_ports:
+  blue: 3001
+  green: 3002
+release: "{{ lookup('gitforgits.platform.gitforgits_release', 'stable') }}"

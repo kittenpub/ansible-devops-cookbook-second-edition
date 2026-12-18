@@ -1,0 +1,27 @@
+---
+- name: Run GitforGits worker with rootless Podman
+  hosts: localhost
+  gather_facts: false
+  vars:
+    worker_image: registry.access.redhat.com/ubi9/ubi-minimal:9.7-1771346502
+  tasks:
+    - name: Start worker container as an unprivileged user
+      containers.podman.podman_container:
+        name: gitforgits-worker
+        image: "{{ worker_image }}"
+        command: sleep infinity
+        userns: keep-id
+        state: started
+
+    - name: Write a Quadlet unit for systemd
+      containers.podman.podman_container:
+        name: gitforgits-worker
+        image: "{{ worker_image }}"
+        command: sleep infinity
+        userns: keep-id
+        state: quadlet
+        quadlet_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/containers/systemd"
+        quadlet_options:
+          - |
+            [Install]
+            WantedBy=default.target

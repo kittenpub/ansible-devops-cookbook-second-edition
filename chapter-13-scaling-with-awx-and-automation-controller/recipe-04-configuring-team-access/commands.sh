@@ -1,0 +1,1 @@
+ansible-playbook playbooks/controller_config.yml

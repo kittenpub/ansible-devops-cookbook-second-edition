@@ -1,0 +1,25 @@
+[automationgateway]
+aap.gitforgits.com
+
+[automationcontroller]
+aap.gitforgits.com
+
+[automationhub]
+aap.gitforgits.com
+
+[automationeda]
+aap.gitforgits.com
+
+[ansiblemcp]
+aap.gitforgits.com
+
+[database]
+aap.gitforgits.com
+
+[all:vars]
+postgresql_admin_username=postgres
+registry_username=<registry.redhat.io username>
+bundle_install=true
+bundle_dir=/home/ansible/ansible-automation-platform-containerized-setup-bundle/bundle
+mcp_allow_write_operations=false
+mcp_ignore_certificate_errors=false

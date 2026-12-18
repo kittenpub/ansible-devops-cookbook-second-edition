@@ -1,0 +1,28 @@
+---
+- name: Run GitforGits web tier in Docker
+  hosts: localhost
+  gather_facts: false
+  vars:
+    web_image: registry.access.redhat.com/ubi9/httpd-24:9.7-1771417363
+  tasks:
+    - name: Create application network
+      community.docker.docker_network:
+        name: gitforgits
+
+    - name: Pull web image
+      community.docker.docker_image_pull:
+        name: "{{ web_image }}"
+
+    - name: Start web container
+      community.docker.docker_container:
+        name: gitforgits-web
+        image: "{{ web_image }}"
+        networks:
+          - name: gitforgits
+        published_ports:
+          - "127.0.0.1:8080:8080"
+        restart_policy: unless-stopped
+        healthcheck:
+          test: ["CMD-SHELL", "curl -so /dev/null http://localhost:8080/"]
+          interval: 30s
+        state: started

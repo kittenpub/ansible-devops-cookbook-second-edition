@@ -1,0 +1,45 @@
+---
+- name: Roll out a GitforGits release
+  hosts: webservers
+  become: true
+  serial:
+    - 1
+    - "100%"
+  max_fail_percentage: 0
+  pre_tasks:
+    - name: Drain host from load balancer
+      community.general.haproxy:
+        state: disabled
+        backend: gitforgits_web
+        host: "{{ inventory_hostname_short }}"
+        socket: /run/haproxy/admin.sock
+        drain: true
+      delegate_to: "{{ lb_host }}"
+
+  vars:
+    release: "{{ lookup('gitforgits.platform.gitforgits_release', 'stable') }}"
+    target_version: "{{ release.version }}"
+  tasks:
+    - name: Create release directory
+      ansible.builtin.file:
+        path: "{{ app_root }}/releases/{{ target_version }}"
+        state: directory
+        mode: "0755"
+
+    - name: Unpack release
+      ansible.builtin.unarchive:
+        src: "{{ artifact_dir }}/gitforgits-{{ target_version }}.tar.gz"
+        dest: "{{ app_root }}/releases/{{ target_version }}"
+        creates: "{{ app_root }}/releases/{{ target_version }}/VERSION"
+
+    - name: Activate release
+      ansible.builtin.include_tasks: tasks/activate_release.yml
+
+  post_tasks:
+    - name: Return host to load balancer
+      community.general.haproxy:
+        state: enabled
+        backend: gitforgits_web
+        host: "{{ inventory_hostname_short }}"
+        socket: /run/haproxy/admin.sock
+      delegate_to: "{{ lb_host }}"

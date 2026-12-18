@@ -1,0 +1,34 @@
+---
+- name: Manage GitforGits Azure resources
+  hosts: localhost
+  gather_facts: false
+  vars:
+    rg: gitforgits-reporting
+  module_defaults:
+    group/azure.azcollection.all:
+      auth_source: auto
+  tasks:
+    - name: Create locked-down storage account for backups
+      azure.azcollection.azure_rm_storageaccount:
+        resource_group: "{{ rg }}"
+        name: gitforgitsbackups
+        account_type: Standard_ZRS
+        kind: StorageV2
+        https_only: true
+        minimum_tls_version: TLS1_2
+        allow_blob_public_access: false
+
+    - name: Create backup container
+      azure.azcollection.azure_rm_storageblob:
+        resource_group: "{{ rg }}"
+        storage_account_name: gitforgitsbackups
+        container: db-backups
+
+    - name: List every resource in the group
+      azure.azcollection.azure_rm_resource_info:
+        resource_group: "{{ rg }}"
+      register: rg_resources
+
+    - name: Show resource types in the group
+      ansible.builtin.debug:
+        msg: "{{ rg_resources.response[0].value | map(attribute='type') | unique | list }}"

@@ -1,0 +1,31 @@
+---
+- name: Remediate GitforGits alerts through the controller
+  hosts: all
+  sources:
+    - name: Alertmanager receiver
+      ansible.eda.alertmanager:
+        host: 0.0.0.0
+        port: 5002
+  rules:
+    - name: Free disk space on a filling web server
+      condition: >-
+        event.alert.status == "firing"
+        and event.alert.labels.alertname == "GitforGitsDiskFilling"
+      throttle:
+        once_within: 10 minutes
+        group_by_attributes:
+          - event.alert.labels.instance
+      action:
+        run_job_template:
+          name: GitforGits Free Disk Space
+          organization: GitforGits
+          job_args:
+            limit: "{{ event.meta.hosts | join(',') }}"
+
+    - name: Leave other alerts to the on-call engineer
+      condition: >-
+        event.alert.status == "firing"
+        and event.alert.labels.alertname != "GitforGitsDiskFilling"
+      action:
+        debug:
+          msg: "No automation for {{ event.alert.labels.alertname }} on {{ event.meta.hosts }}"

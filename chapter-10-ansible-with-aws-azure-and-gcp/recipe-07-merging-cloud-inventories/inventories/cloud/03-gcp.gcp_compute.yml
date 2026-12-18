@@ -1,0 +1,12 @@
+plugin: google.cloud.gcp_compute
+projects:
+  - gitforgits-prod
+auth_kind: serviceaccount
+service_account_file: ~/.config/gcloud/gitforgits-ansible.json
+filters:
+  - labels.project = gitforgits
+hostnames:
+  - name
+compose:
+  cloud: "'gcp'"
+  app_role: labels.role

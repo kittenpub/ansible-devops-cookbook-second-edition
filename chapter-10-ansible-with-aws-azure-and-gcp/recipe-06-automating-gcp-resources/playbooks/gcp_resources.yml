@@ -1,0 +1,35 @@
+---
+- name: Manage GitforGits resources on GCP
+  hosts: localhost
+  gather_facts: false
+  module_defaults:
+    group/google.cloud.gcp:
+      project: gitforgits-prod
+      auth_kind: serviceaccount
+      service_account_file: ~/.config/gcloud/gitforgits-ansible.json
+  tasks:
+    - name: Create bucket for static assets
+      google.cloud.gcp_storage_bucket:
+        name: gitforgits-static-assets
+        location: ASIA-SOUTH1
+        labels:
+          project: gitforgits
+        state: present
+
+    - name: Create web instance
+      google.cloud.gcp_compute_instance:
+        name: gitforgits-web-gcp1
+        zone: asia-south1-a
+        machine_type: e2-small
+        disks:
+          - auto_delete: true
+            boot: true
+            initialize_params:
+              source_image: projects/rhel-cloud/global/images/family/rhel-9
+        network_interfaces:
+          - network:
+              selfLink: global/networks/default
+        labels:
+          project: gitforgits
+          role: web
+        state: present

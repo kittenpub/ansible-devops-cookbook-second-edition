@@ -1,0 +1,45 @@
+---
+- name: Roll back to the previous GitforGits release
+  hosts: webservers
+  become: true
+  serial: 1
+  max_fail_percentage: 0
+  pre_tasks:
+    - name: Drain host from load balancer
+      community.general.haproxy:
+        state: disabled
+        backend: gitforgits_web
+        host: "{{ inventory_hostname_short }}"
+        socket: /run/haproxy/admin.sock
+        drain: true
+      delegate_to: "{{ lb_host }}"
+  tasks:
+    - name: List installed releases
+      ansible.builtin.find:
+        paths: "{{ app_root }}/releases"
+        file_type: directory
+      register: installed
+
+    - name: Read current release link
+      ansible.builtin.stat:
+        path: "{{ app_root }}/current"
+      register: current
+
+    - name: Choose the release before the current one
+      vars:
+        versions: "{{ installed.files | map(attribute='path') | map('basename') | community.general.version_sort }}"
+        live: "{{ current.stat.lnk_target | basename }}"
+      ansible.builtin.set_fact:
+        target_version: "{{ versions | select('version', live, 'lt') | last }}"
+
+    - name: Activate the previous release
+      ansible.builtin.include_tasks: tasks/activate_release.yml
+
+  post_tasks:
+    - name: Return host to load balancer
+      community.general.haproxy:
+        state: enabled
+        backend: gitforgits_web
+        host: "{{ inventory_hostname_short }}"
+        socket: /run/haproxy/admin.sock
+      delegate_to: "{{ lb_host }}"

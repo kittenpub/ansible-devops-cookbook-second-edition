@@ -1,0 +1,7 @@
+plugin: ansible.builtin.constructed
+strict: false
+keyed_groups:
+  - key: app_role
+    prefix: role
+  - key: cloud
+    prefix: cloud

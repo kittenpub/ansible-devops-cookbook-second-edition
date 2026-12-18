@@ -1,0 +1,26 @@
+pipeline {
+  agent {
+    docker {
+      image 'hub.gitforgits.com/gitforgits-ee:1.0.0'
+      args '-u root'
+    }
+  }
+  options { disableConcurrentBuilds() }
+  stages {
+    stage('Deploy to staging') {
+      when { branch 'main' }
+      steps {
+        withCredentials([
+          sshUserPrivateKey(credentialsId: 'gitforgits-deploy-key', keyFileVariable: 'SSH_KEY'),
+          file(credentialsId: 'gitforgits-vault-staging', variable: 'VAULT_FILE')
+        ]) {
+          sh '''
+            ansible-playbook -i inventories/staging playbooks/rolling_deploy.yml \
+              --private-key "$SSH_KEY" \
+              --vault-id "staging@$VAULT_FILE"
+          '''
+        }
+      }
+    }
+  }
+}

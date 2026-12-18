@@ -1,0 +1,31 @@
+---
+- name: Free disk space on GitforGits web servers
+  hosts: webservers
+  become: true
+  vars:
+    app_root: /opt/gitforgits
+    keep_releases: 3
+  tasks:
+    - name: List installed releases
+      ansible.builtin.find:
+        paths: "{{ app_root }}/releases"
+        file_type: directory
+      register: installed
+
+    - name: Read current release link
+      ansible.builtin.stat:
+        path: "{{ app_root }}/current"
+      register: current
+
+    - name: Pick releases beyond the newest three
+      vars:
+        versions: "{{ installed.files | map(attribute='path') | map('basename') | community.general.version_sort }}"
+      ansible.builtin.set_fact:
+        old_releases: "{{ versions[:-keep_releases] | reject('equalto', current.stat.lnk_target | basename) | list }}"
+      when: installed.matched > keep_releases
+
+    - name: Remove releases beyond the newest three
+      ansible.builtin.file:
+        path: "{{ app_root }}/releases/{{ item }}"
+        state: absent
+      loop: "{{ old_releases | default([]) }}"

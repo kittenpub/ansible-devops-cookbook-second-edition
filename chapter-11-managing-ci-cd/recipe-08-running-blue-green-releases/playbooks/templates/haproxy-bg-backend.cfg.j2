@@ -1,0 +1,10 @@
+
+backend gitforgits_bg
+    option httpchk GET /health
+    http-check expect status 200
+{% for host in groups['webservers'] | sort %}
+{%   set h = hostvars[host] %}
+{%   for color in ['blue', 'green'] %}
+    server {{ host.split('.')[0] }}_{{ color }} {{ h.ansible_host }}:{{ h.color_ports[color] }} check inter 2s{{ '' if color == live_color else ' disabled' }}
+{%   endfor %}
+{% endfor %}

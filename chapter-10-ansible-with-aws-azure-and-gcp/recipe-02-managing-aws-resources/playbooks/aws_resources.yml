@@ -1,0 +1,32 @@
+---
+- name: Create shared AWS resources for GitforGits
+  hosts: localhost
+  gather_facts: false
+  vars:
+    aws_region: us-east-1
+    ssm_bucket: gitforgits-ssm-transfer
+  tasks:
+    - name: Create versioned and encrypted bucket for SSM transfers
+      amazon.aws.s3_bucket:
+        name: "{{ ssm_bucket }}"
+        region: "{{ aws_region }}"
+        versioning: true
+        encryption: AES256
+        public_access:
+          block_public_acls: true
+          block_public_policy: true
+          ignore_public_acls: true
+          restrict_public_buckets: true
+
+    - name: Create IAM role that EC2 can assume
+      amazon.aws.iam_role:
+        name: gitforgits-ssm-role
+        assume_role_policy_document: "{{ lookup('ansible.builtin.file', 'files/ec2-trust.json') }}"
+        managed_policies:
+          - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        create_instance_profile: false
+
+    - name: Attach the role to an instance profile
+      amazon.aws.iam_instance_profile:
+        name: gitforgits-ssm-profile
+        role: gitforgits-ssm-role

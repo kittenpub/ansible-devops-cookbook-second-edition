@@ -1,0 +1,11 @@
+---
+- name: Check SSM connections
+  hosts: cloud_aws
+  gather_facts: false
+  tasks:
+    - name: Ping through SSM
+      ansible.builtin.ping:
+
+    - name: Read kernel version
+      ansible.builtin.command: uname -r
+      changed_when: false

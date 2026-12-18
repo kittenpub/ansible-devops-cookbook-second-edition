@@ -1,0 +1,50 @@
+---
+- name: Provision GitforGits web tier on EC2
+  hosts: localhost
+  gather_facts: false
+  vars:
+    aws_region: us-east-1
+    web_ami: "{{ lookup('amazon.aws.ssm_parameter', '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64', region=aws_region) }}"
+  tasks:
+    - name: Find a subnet in the default VPC
+      amazon.aws.ec2_vpc_subnet_info:
+        region: "{{ aws_region }}"
+        filters:
+          default-for-az: "true"
+      register: subnets
+
+    - name: Allow HTTPS only
+      amazon.aws.ec2_security_group:
+        name: gitforgits-web
+        description: GitforGits web tier
+        region: "{{ aws_region }}"
+        vpc_id: "{{ subnets.subnets[0].vpc_id }}"
+        rules:
+          - proto: tcp
+            ports: [443]
+            cidr_ip: 0.0.0.0/0
+        tags:
+          project: gitforgits
+      register: web_sg
+
+    - name: Keep exactly two web instances running
+      amazon.aws.ec2_instance:
+        name: gitforgits-web
+        region: "{{ aws_region }}"
+        image_id: "{{ web_ami }}"
+        instance_type: t3.small
+        vpc_subnet_id: "{{ subnets.subnets[0].id }}"
+        security_group: "{{ web_sg.group_id }}"
+        iam_instance_profile: gitforgits-ssm-profile
+        metadata_options:
+          http_tokens: required
+        exact_count: 2
+        tags:
+          project: gitforgits
+          role: web
+        wait: true
+      register: web
+
+    - name: Show instance addresses
+      ansible.builtin.debug:
+        msg: "{{ web.instances | map(attribute='private_ip_address') | list }}"

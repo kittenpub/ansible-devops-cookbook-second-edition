@@ -1,0 +1,21 @@
+---
+- name: Point current at the release
+  ansible.builtin.file:
+    src: "{{ app_root }}/releases/{{ target_version }}"
+    dest: "{{ app_root }}/current"
+    state: link
+
+- name: Restart the service
+  ansible.builtin.systemd_service:
+    name: gitforgits
+    state: restarted
+  tags: restart
+
+- name: Wait for the new version to answer
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ app_port }}/health"
+    return_content: true
+  register: health
+  until: (health.content | from_json).version == target_version
+  retries: 20
+  delay: 3

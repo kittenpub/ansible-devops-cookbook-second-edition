@@ -1,0 +1,35 @@
+---
+- name: Configure the EDA controller for GitforGits
+  hosts: localhost
+  gather_facts: false
+  module_defaults:
+    group/ansible.eda.eda:
+      controller_host: https://aap.gitforgits.com
+      controller_username: "{{ lookup('ansible.builtin.env', 'EDA_CONTROLLER_USERNAME') }}"
+      controller_password: "{{ lookup('ansible.builtin.env', 'EDA_CONTROLLER_PASSWORD') }}"
+  tasks:
+    - name: Register the rulebook project
+      ansible.eda.project:
+        name: GitforGits Rulebooks
+        organization_name: GitforGits
+        url: https://gitlab.gitforgits.com/platform/gitforgits-platform.git
+        scm_branch: main
+        sync: true
+
+    - name: Register the decision environment
+      ansible.eda.decision_environment:
+        name: GitforGits DE
+        organization_name: GitforGits
+        image_url: hub.gitforgits.com/gitforgits-de:1.0.0
+
+    - name: Activate the alert rulebook
+      ansible.eda.rulebook_activation:
+        name: GitforGits alert remediation
+        organization_name: GitforGits
+        project_name: GitforGits Rulebooks
+        rulebook_name: controller_alerts.yml
+        decision_environment_name: GitforGits DE
+        eda_credentials:
+          - GitforGits Controller
+        restart_policy: on-failure
+        enabled: true

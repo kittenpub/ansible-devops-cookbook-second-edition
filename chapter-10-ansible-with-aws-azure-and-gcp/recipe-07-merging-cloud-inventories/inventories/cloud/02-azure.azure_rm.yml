@@ -1,0 +1,8 @@
+plugin: azure.azcollection.azure_rm
+auth_source: auto
+include_vm_resource_groups:
+  - gitforgits-reporting
+plain_host_names: true
+compose:
+  cloud: "'azure'"
+  app_role: tags.role

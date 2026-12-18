@@ -1,0 +1,92 @@
+---
+- name: Configure GitforGits automation controller
+  hosts: localhost
+  gather_facts: false
+  vars:
+    org: GitforGits
+  module_defaults:
+    group/awx.awx.controller:
+      controller_host: https://aap.gitforgits.com
+      controller_oauthtoken: "{{ lookup('ansible.builtin.env', 'CONTROLLER_OAUTH_TOKEN') }}"
+  tasks:
+    - name: Create rolling deploy template with a survey
+      awx.awx.job_template:
+        name: GitforGits Rolling Deploy
+        organization: "{{ org }}"
+        project: GitforGits Platform
+        playbook: playbooks/rolling_deploy.yml
+        inventory: GitforGits Production
+        credentials:
+          - GitforGits Deploy Key
+          - GitforGits Vault Prod
+        survey_enabled: true
+        survey_spec:
+          name: Release details
+          description: Choose what to roll out
+          spec:
+            - question_name: Release version
+              variable: target_version
+              type: multiplechoice
+              choices: ["2.4.1", "2.4.0"]
+              required: true
+            - question_name: Change ticket
+              variable: change_ticket
+              type: text
+              min: 6
+              max: 12
+              required: true
+
+    - name: Create release managers team
+      awx.awx.team:
+        name: Release Managers
+        organization: "{{ org }}"
+
+    - name: Create developers team
+      awx.awx.team:
+        name: Developers
+        organization: "{{ org }}"
+
+    - name: Let release managers run deployments
+      awx.awx.role:
+        team: Release Managers
+        role: execute
+        job_templates:
+          - GitforGits Rolling Deploy
+
+    - name: Let developers see deployment results only
+      awx.awx.role:
+        team: Developers
+        role: read
+        job_templates:
+          - GitforGits Rolling Deploy
+
+    - name: Build nightly maintenance workflow
+      awx.awx.workflow_job_template:
+        name: GitforGits Nightly Maintenance
+        organization: "{{ org }}"
+        inventory: GitforGits Production
+        workflow_nodes:
+          - identifier: patch
+            unified_job_template:
+              name: GitforGits Patch Fleet
+              type: job_template
+            related:
+              success_nodes:
+                - identifier: disk
+              failure_nodes:
+                - identifier: notify
+          - identifier: disk
+            unified_job_template:
+              name: GitforGits Free Disk Space
+              type: job_template
+          - identifier: notify
+            unified_job_template:
+              name: GitforGits Notify On-call
+              type: job_template
+
+    - name: Schedule the workflow every night outside trading hours
+      awx.awx.schedule:
+        name: Nightly maintenance 02:30 IST
+        unified_job_template: GitforGits Nightly Maintenance
+        rrule: "DTSTART;TZID=Asia/Kolkata:20260301T023000 RRULE:FREQ=DAILY;INTERVAL=1"
+        enabled: true

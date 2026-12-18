@@ -1,0 +1,34 @@
+---
+- name: Trust GitHub Actions through OIDC
+  hosts: localhost
+  gather_facts: false
+  vars:
+    github_repo: gitforgits/infrastructure
+  tasks:
+    - name: Read our AWS identity
+      amazon.aws.aws_caller_info:
+      register: caller
+
+    - name: Create deploy role trusted only by our main branch
+      amazon.aws.iam_role:
+        name: gitforgits-github-deploy
+        max_session_duration: 3600
+        assume_role_policy_document:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Principal:
+                Federated: "arn:aws:iam::{{ caller.account }}:oidc-provider/token.actions.githubusercontent.com"
+              Action: sts:AssumeRoleWithWebIdentity
+              Condition:
+                StringEquals:
+                  token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                  token.actions.githubusercontent.com:sub: "repo:{{ github_repo }}:ref:refs/heads/main"
+        managed_policies:
+          - arn:aws:iam::aws:policy/AmazonEC2FullAccess
+        create_instance_profile: false
+      register: deploy_role
+
+    - name: Show the role ARN for the workflow
+      ansible.builtin.debug:
+        msg: "{{ deploy_role.iam_role.arn }}"
