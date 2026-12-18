@@ -1,0 +1,11 @@
+---
+- name: Plan GitforGits release
+  hosts: canary
+  gather_facts: false
+  vars:
+    release_channel: stable
+    release: "{{ lookup('gitforgits_release', release_channel) }}"
+  tasks:
+    - name: Show release to deploy
+      ansible.builtin.debug:
+        msg: "Deploying {{ release.version }} from {{ release.artifact }}"

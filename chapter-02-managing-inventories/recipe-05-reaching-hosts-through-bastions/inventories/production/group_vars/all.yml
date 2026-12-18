@@ -1,0 +1,6 @@
+app_log_level: info
+ansible_user: ansible
+ansible_python_interpreter: /usr/bin/python3
+ansible_ssh_common_args: >-
+  -o ProxyJump=ansible@bastion.gitforgits.com
+  -o StrictHostKeyChecking=accept-new

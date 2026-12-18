@@ -1,0 +1,6 @@
+---
+- name: Render environment file
+  ansible.builtin.template:
+    src: gitforgits.env.j2
+    dest: /opt/gitforgits/shared/gitforgits.env
+    mode: "0640"

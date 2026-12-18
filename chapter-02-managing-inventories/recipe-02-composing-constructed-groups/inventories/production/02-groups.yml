@@ -1,0 +1,6 @@
+plugin: ansible.builtin.constructed
+strict: true
+groups:
+  webservers: role == 'web'
+  loadbalancers: role == 'lb'
+  canary: ec2_tags.canary | default('false') | bool

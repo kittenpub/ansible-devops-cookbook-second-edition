@@ -1,0 +1,18 @@
+app_team:
+  - name: anika
+    comment: Anika Rao
+    keys: [anika-laptop.pub, anika-ci.pub]
+  - name: ravi
+    comment: Ravi Menon
+    keys: [ravi-laptop.pub]
+
+app_dirs:
+  /opt/gitforgits/shared:
+    owner: root
+    mode: "0755"
+  /opt/gitforgits/shared/logs:
+    owner: anika
+    mode: "0750"
+  /opt/gitforgits/shared/uploads:
+    owner: ravi
+    mode: "0770"

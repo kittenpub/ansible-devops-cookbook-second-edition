@@ -1,0 +1,33 @@
+---
+- name: Manage GitforGits team access
+  hosts: webservers
+  become: true
+  vars_files:
+    - ../vars/app_team.yml
+  tasks:
+    - name: Create team accounts
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        comment: "{{ item.comment }}"
+        shell: /bin/bash
+      loop: "{{ app_team }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Install team SSH keys
+      ansible.posix.authorized_key:
+        user: "{{ item.0.name }}"
+        key: "{{ lookup('ansible.builtin.file', 'keys/' ~ item.1) }}"
+      loop: "{{ app_team | subelements('keys') }}"
+      loop_control:
+        label: "{{ item.0.name }} <- {{ item.1 }}"
+
+    - name: Prepare shared folders
+      ansible.builtin.file:
+        path: "{{ item.key }}"
+        state: directory
+        owner: "{{ item.value.owner }}"
+        mode: "{{ item.value.mode }}"
+      loop: "{{ app_dirs | dict2items }}"
+      loop_control:
+        label: "{{ item.key }} ({{ item.value.owner }})"

@@ -1,0 +1,16 @@
+---
+- name: Report GitforGits fleet health
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Check free disk space
+      ansible.builtin.command: df --output=pcent /
+      register: disk
+      changed_when: false
+
+    - name: Summarize host
+      ansible.builtin.debug:
+        msg: >-
+          {{ ansible_facts['distribution'] }}
+          {{ ansible_facts['distribution_version'] }},
+          root disk {{ disk.stdout_lines[-1] | trim }} used

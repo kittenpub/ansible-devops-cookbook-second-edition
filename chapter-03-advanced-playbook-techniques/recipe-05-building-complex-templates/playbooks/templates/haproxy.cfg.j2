@@ -1,0 +1,31 @@
+global
+    log /dev/log local0
+    stats socket /run/haproxy/admin.sock mode 660 level admin
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    log global
+    mode http
+    option httplog
+    timeout connect 5s
+    timeout client 30s
+    timeout server 30s
+
+frontend gitforgits_front
+    bind *:80
+    default_backend gitforgits_web
+
+backend gitforgits_web
+    option httpchk GET /health
+    http-check expect status 200
+{% for host in groups['webservers'] | sort %}
+{%   set h = hostvars[host] %}
+    server {{ host.split('.')[0] }} {{ h.ansible_host }}:{{ h.app_port }} check inter 2s weight {{ 10 if host in groups['canary'] else 100 }}
+{% endfor %}
+
+listen stats
+    bind *:8404
+    stats enable
+    stats uri /stats

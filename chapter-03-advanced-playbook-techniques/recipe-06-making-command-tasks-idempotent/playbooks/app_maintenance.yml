@@ -1,0 +1,26 @@
+---
+- name: Maintain GitforGits data
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Generate session signing key once
+      ansible.builtin.command: openssl rand -hex -out /opt/gitforgits/shared/session.key 32
+      args:
+        creates: /opt/gitforgits/shared/session.key
+
+    - name: Restrict signing key permissions
+      ansible.builtin.file:
+        path: /opt/gitforgits/shared/session.key
+        owner: root
+        mode: "0600"
+
+    - name: Apply pending database migrations
+      ansible.builtin.command: gitforgits-cli migrate
+      register: migrate
+      changed_when: "'No pending migrations' not in migrate.stdout"
+      run_once: true  # noqa: run-once[task]
+
+    - name: Show migration result
+      ansible.builtin.debug:
+        var: migrate.stdout_lines
+      run_once: true  # noqa: run-once[task]

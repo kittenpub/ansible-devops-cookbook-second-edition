@@ -1,0 +1,8 @@
+---
+- name: Check GitforGits database access
+  hosts: canary
+  gather_facts: false
+  tasks:
+    - name: Report credential in use
+      ansible.builtin.debug:
+        msg: "Connecting as gitforgits with {{ db_password | mask_secret }}"

@@ -1,0 +1,12 @@
+[
+  {"fqdn": "web1.gitforgits.com", "ip": "10.20.1.4", "role": "web",
+   "env": "production", "owner": "app-team", "status": "live"},
+  {"fqdn": "web2.gitforgits.com", "ip": "10.20.1.5", "role": "web",
+   "env": "production", "owner": "app-team", "status": "live"},
+  {"fqdn": "web3.gitforgits.com", "ip": "10.20.1.6", "role": "web",
+   "env": "production", "owner": "app-team", "status": "live"},
+  {"fqdn": "lb1.gitforgits.com", "ip": "10.20.0.10", "role": "lb",
+   "env": "production", "owner": "platform-team", "status": "live"},
+  {"fqdn": "web4.gitforgits.com", "ip": "10.20.1.9", "role": "web",
+   "env": "production", "owner": "app-team", "status": "retired"}
+]

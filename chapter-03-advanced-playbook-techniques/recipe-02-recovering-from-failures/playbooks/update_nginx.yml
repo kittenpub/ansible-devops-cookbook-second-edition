@@ -1,0 +1,50 @@
+---
+- name: Update GitforGits web server settings
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Apply site settings safely
+      block:
+        - name: Install site configuration
+          ansible.builtin.template:
+            src: gitforgits-site.conf.j2
+            dest: /etc/nginx/sites-available/gitforgits.conf
+            mode: "0644"
+            backup: true
+          register: site_conf
+
+        - name: Enable site
+          ansible.builtin.file:
+            src: /etc/nginx/sites-available/gitforgits.conf
+            dest: /etc/nginx/sites-enabled/gitforgits.conf
+            state: link
+
+        - name: Test full nginx configuration
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Reload nginx
+          ansible.builtin.service:
+            name: nginx
+            state: reloaded
+
+      rescue:
+        - name: Restore previous configuration
+          ansible.builtin.copy:
+            src: "{{ site_conf.backup_file }}"
+            dest: /etc/nginx/sites-available/gitforgits.conf
+            remote_src: true
+            mode: "0644"
+          when: site_conf.backup_file is defined
+
+        - name: Fail with a clear reason
+          ansible.builtin.fail:
+            msg: "Rolled back after '{{ ansible_failed_task.name }}' failed"
+
+      always:
+        - name: Record attempt in deploy log
+          ansible.builtin.lineinfile:
+            path: /var/log/gitforgits-deploys.log
+            line: "{{ ansible_facts['date_time']['iso8601'] }} nginx update"
+            create: true
+            mode: "0644"

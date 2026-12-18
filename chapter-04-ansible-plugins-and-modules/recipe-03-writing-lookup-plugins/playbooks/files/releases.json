@@ -1,0 +1,10 @@
+{
+  "stable": {
+    "version": "2.4.1",
+    "artifact": "https://releases.gitforgits.com/gitforgits-2.4.1.tar.gz"
+  },
+  "beta": {
+    "version": "2.5.0-rc.2",
+    "artifact": "https://releases.gitforgits.com/gitforgits-2.5.0-rc.2.tar.gz"
+  }
+}

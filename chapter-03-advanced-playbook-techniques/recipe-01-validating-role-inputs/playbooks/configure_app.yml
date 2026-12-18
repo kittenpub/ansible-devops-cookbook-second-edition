@@ -1,0 +1,6 @@
+---
+- name: Configure GitforGits application
+  hosts: webservers
+  become: true
+  roles:
+    - gitforgits_app

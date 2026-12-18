@@ -1,0 +1,12 @@
+---
+- name: Apply GitforGits migrations
+  hosts: canary
+  become: true
+  tasks:
+    - name: Apply pending migrations
+      gitforgits_migrate:
+      register: migrations
+
+    - name: Show migration plan
+      ansible.builtin.debug:
+        var: migrations.pending

@@ -1,0 +1,33 @@
+---  # noqa: run-once[play]
+- name: Warm GitforGits caches
+  hosts: webservers
+  gather_facts: false
+  strategy: free
+  vars:
+    warmup:
+      web1: {index: 1, assets: 5}
+      web2: {index: 3, assets: 3}
+      web3: {index: 5, assets: 1}
+    work: "{{ warmup[inventory_hostname_short] }}"
+  tasks:
+    - name: Rebuild search index
+      ansible.builtin.command: "sleep {{ work.index }}"
+      changed_when: true
+
+    - name: Prime asset cache
+      ansible.builtin.command: "sleep {{ work.assets }}"
+      changed_when: true
+
+    - name: Register with monitoring API
+      ansible.builtin.command: sleep 1
+      changed_when: true
+      throttle: 1
+
+- name: Announce warm caches
+  hosts: webservers
+  gather_facts: false
+  tasks:
+    - name: Post one summary line
+      ansible.builtin.debug:
+        msg: "Caches warm on {{ ansible_play_hosts | length }} hosts"
+      run_once: true  # noqa: run-once[task]

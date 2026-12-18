@@ -1,0 +1,13 @@
+argument_specs:
+  main:
+    short_description: Configure the GitforGits application
+    options:
+      app_port:
+        type: int
+        required: true
+        description: TCP port that the service listens on.
+      app_log_level:
+        type: str
+        required: true
+        choices: [debug, info, warning, error]
+        description: Log verbosity of the service.

@@ -1,0 +1,20 @@
+---
+- name: Deliver GitforGits API token
+  hosts: webservers
+  become: true
+  vars:
+    api_token: "{{ lookup('amazon.aws.secretsmanager_secret',
+      'gitforgits/production/api-token', region='us-east-1') }}"
+  tasks:
+    - name: Confirm token looks complete
+      ansible.builtin.assert:
+        that: api_token | length >= 32
+        quiet: true
+
+    - name: Write token file for the service
+      ansible.builtin.copy:
+        content: "{{ api_token }}\n"
+        dest: /opt/gitforgits/shared/api-token
+        owner: root
+        mode: "0600"
+      no_log: true
